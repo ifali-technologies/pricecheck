@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f766e">
+<title>Shop</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+body{padding-bottom:96px}
+header{background:var(--brand);color:#fff;padding:14px 16px 16px;position:sticky;top:0;z-index:10}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:680px;margin:0 auto}
+.top b{font-size:17px}
+.top .code{font-size:13px;background:rgba(255,255,255,.18);padding:4px 10px;border-radius:99px;white-space:nowrap}
+.search{max-width:680px;margin:12px auto 0;display:block;width:100%;border:0;border-radius:12px;padding:12px 14px}
+main{max-width:680px;margin:0 auto;padding:12px 16px}
+.screen{display:none}.screen.on{display:block}
+
+.cats{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cats button{flex:none;border-radius:99px;padding:6px 14px;min-height:36px;font-size:14px}
+.cats button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+
+.list{display:grid;gap:8px}
+.item{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 12px 12px 14px}
+.item .info{flex:1}
+.item .n{font-weight:600;line-height:1.25}
+.item .s{font-size:13px;color:var(--muted)}
+.item .p{font-weight:700;color:var(--brand);margin-top:2px}
+.item.out{opacity:.55}
+.item.out .p{color:var(--muted);text-decoration:line-through}
+.item .add{min-width:76px;font-weight:600}
+
+.cartbar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));z-index:10;display:none}
+.cartbar.on{display:block}
+.cartbar .in{max-width:680px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.cartbar .t{flex:1}
+.cartbar .t b{font-size:20px;display:block;line-height:1.1}
+.cartbar .t span{font-size:13px;color:var(--muted)}
+.cartbar button{min-height:48px;padding:0 22px;font-weight:600;font-size:16px}
+
+.hero{text-align:center;padding:30px 6px}
+.hero h1{font-size:28px;line-height:1.15;margin:0 0 10px}
+.hero p{color:var(--muted);margin:0 0 24px;font-size:16px}
+.hero ol{text-align:left;max-width:360px;margin:0 auto 24px;padding-left:22px;display:grid;gap:6px}
+.hero .field{max-width:360px;margin:0 auto 14px;text-align:left}
+.big{min-height:52px;font-size:17px;font-weight:600;width:100%;max-width:360px;border-radius:12px}
+
+.lines{display:grid;gap:8px;margin:12px 0}
+.line{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.line .info{flex:1}
+.line .n{font-weight:600}
+.line .s{font-size:13px;color:var(--muted)}
+.line .sub{font-weight:700;min-width:84px;text-align:right}
+.line.out{background:var(--warn-soft)}
+.totalrow{display:flex;justify-content:space-between;align-items:baseline;padding:14px 4px;border-top:2px solid var(--ink);margin-top:6px}
+.totalrow b{font-size:26px}
+.actions{display:grid;gap:10px;margin-top:10px}
+.actions button{min-height:50px;font-size:16px;font-weight:600;border-radius:12px}
+
+.ticket{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px 20px;text-align:center}
+.ticket .label{font-size:14px;color:var(--muted)}
+.ticket .num{font-size:84px;font-weight:800;color:var(--brand);line-height:1;margin:6px 0 10px;font-variant-numeric:tabular-nums}
+.ticket .tot{font-size:22px;font-weight:700}
+.ticket .tick{width:64px;height:64px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:34px;margin:0 auto 10px}
+.receipt{text-align:left;margin-top:18px;border-top:1px dashed var(--line);padding-top:12px;font-size:14px}
+.receipt div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.note{font-size:13px;color:var(--muted);text-align:center;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="offline" id="offline">Can't reach the shop. Make sure you're on the shop Wi-Fi. Your cart is saved.</div>
+
+<header>
+  <div class="top"><b id="shopName">Shop</b><span class="code" id="cartCode" hidden></span></div>
+  <input class="search" id="q" type="search" placeholder="Search products…" autocomplete="off" hidden>
+</header>
+
+<main>
+  <!-- start -->
+  <section class="screen" id="s-start">
+    <div class="hero">
+      <h1>Shop with your phone</h1>
+      <p>Add items as you pick them. The cashier sees your list and total, so checkout is quick.</p>
+      <ol>
+        <li>Find each item you pick and tap <b>Add</b>.</li>
+        <li>Tap <b>I'm ready to pay</b> when you're done.</li>
+        <li>Show your cart number at the counter.</li>
+      </ol>
+      <div class="field"><label for="nameIn">Your name (optional)</label><input id="nameIn" maxlength="40" autocomplete="given-name" style="width:100%"></div>
+      <button class="primary big" id="startBtn">Start shopping</button>
+    </div>
+  </section>
+
+  <!-- browse -->
+  <section class="screen" id="s-shop">
+    <div class="cats" id="cats"></div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <!-- cart -->
+  <section class="screen" id="s-cart">
+    <h1>Your cart</h1>
+    <div class="lines" id="lines"></div>
+    <div class="totalrow"><span>Total</span><b class="money" id="cartTotal"></b></div>
+    <div class="actions">
+      <button class="primary" id="readyBtn">I'm ready to pay</button>
+      <button id="backBtn">Keep shopping</button>
+    </div>
+  </section>
+
+  <!-- ready -->
+  <section class="screen" id="s-ready">
+    <div class="ticket">
+      <div class="label">Show this number at the counter</div>
+      <div class="num" id="readyNum"></div>
+      <div class="tot money" id="readyTotal"></div>
+      <div class="muted" id="readyCount"></div>
+      <div class="receipt" id="readyList"></div>
+    </div>
+    <div class="actions"><button id="moreBtn">Add more items</button></div>
+    <p class="note">Prices are the shop's current prices. The cashier will check your items.</p>
+  </section>
+
+  <!-- paid -->
+  <section class="screen" id="s-paid">
+    <div class="ticket">
+      <div class="tick">✓</div>
+      <div class="tot">Paid. Thank you!</div>
+      <div class="num" style="font-size:40px;margin:10px 0 4px" id="paidTotal"></div>
+      <div class="muted" id="paidMeta"></div>
+      <div class="receipt" id="paidList"></div>
+    </div>
+    <div class="actions"><button class="primary" id="newBtn">Start a new cart</button></div>
+  </section>
+</main>
+
+<div class="cartbar" id="cartbar"><div class="in">
+  <div class="t"><b class="money" id="barTotal"></b><span id="barCount"></span></div>
+  <button class="primary" id="viewCart">View cart</button>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s || '').toLowerCase().trim();
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+let toastT;
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); };
+
+let catalog = store.get('shop.catalog') || { shop: 'Shop', currency: 'GH₵', products: [] };
+let cart = store.get('shop.cart');          // server view {id, code, status, ...}
+let items = store.get('shop.items') || {};  // {productId: qty}, what the customer picked
+let cat = '', screen = 'start', dirty = false, syncT;
+
+const money = n => catalog.currency + ' ' + Number(n).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const product = id => catalog.products.find(p => p.id === id);
+function setOffline(on) { $('#offline').classList.toggle('on', on); }
+
+async function api(method, url, body) {
+  const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const data = await r.json().catch(() => ({}));
+  setOffline(false);
+  if (!r.ok) throw Object.assign(new Error(data.error || 'Error'), { status: r.status });
+  return data;
+}
+
+/* totals from the shop's prices */
+function totals() {
+  let total = 0, count = 0;
+  for (const [id, q] of Object.entries(items)) {
+    const p = product(id);
+    if (p && p.instock !== false) { total += p.price * q; count += q; }
+  }
+  return { total: Math.round(total * 100) / 100, count };
+}
+
+/* ---------- screens ---------- */
+function go(s) {
+  screen = s;
+  document.querySelectorAll('.screen').forEach(x => x.classList.toggle('on', x.id === 's-' + s));
+  $('#q').hidden = s !== 'shop';
+  render();
+  window.scrollTo(0, 0);
+}
+function render() {
+  $('#shopName').textContent = catalog.shop;
+  document.title = catalog.shop;
+  $('#cartCode').hidden = !cart;
+  if (cart) $('#cartCode').textContent = 'Cart #' + cart.code;
+  const t = totals();
+  $('#cartbar').classList.toggle('on', screen === 'shop' && t.count > 0);
+  $('#barTotal').textContent = money(t.total);
+  $('#barCount').textContent = `${t.count} item${t.count === 1 ? '' : 's'}`;
+  if (screen === 'shop') renderShop();
+  if (screen === 'cart') renderCart();
+  if (screen === 'ready') renderReady();
+  if (screen === 'paid') renderPaid();
+}
+
+function renderShop() {
+  const cats = [...new Set(catalog.products.map(p => p.category).filter(Boolean))].sort();
+  $('#cats').innerHTML = cats.length ? ['', ...cats].map(c => `<button data-cat="${esc(c)}" class="${c === cat ? 'on' : ''}">${c ? esc(c) : 'All'}</button>`).join('') : '';
+  const words = norm($('#q').value).split(/\s+/).filter(Boolean);
+  let list = catalog.products.filter(p => (!cat || p.category === cat) && words.every(w => norm(p.name + ' ' + p.size + ' ' + p.category + ' ' + p.code).includes(w)));
+  list.sort((a, b) => (a.instock === false) - (b.instock === false) || a.name.localeCompare(b.name));
+  $('#list').innerHTML = list.length ? list.map(p => {
+    const q = items[p.id] || 0, out = p.instock === false;
+    return `<div class="item ${out ? 'out' : ''}">
+      <div class="info"><div class="n">${esc(p.name)}</div><div class="s">${esc(p.size || '')}</div><div class="p money">${money(p.price)}</div></div>
+      ${out ? '<span class="pill warn">Out of stock</span>'
+        : q ? `<div class="step"><button data-dec="${p.id}" aria-label="Remove one">−</button><span>${q}</span><button data-inc="${p.id}" aria-label="Add one">+</button></div>`
+        : `<button class="primary add" data-inc="${p.id}">Add</button>`}
+    </div>`;
+  }).join('') : `<div class="empty">${catalog.products.length ? 'Nothing matches your search.' : 'The shop has not added products yet.'}</div>`;
+}
+
+function lineRows(lines) {
+  return lines.map(l => `<div><span>${l.qty} × ${esc(l.name)} ${l.size ? `<span class="muted">${esc(l.size)}</span>` : ''}</span><b class="money">${money(l.sub)}</b></div>`).join('');
+}
+function localLines() {
+  return Object.entries(items).map(([id, qty]) => { const p = product(id); return p && { id, qty, name: p.name, size: p.size, price: p.price, sub: Math.round(p.price * qty * 100) / 100, instock: p.instock !== false }; })
+    .filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
+}
+function renderCart() {
+  const lines = localLines(), t = totals();
+  $('#lines').innerHTML = lines.length ? lines.map(l => `<div class="line ${l.instock ? '' : 'out'}">
+      <div class="info"><div class="n">${esc(l.name)}</div><div class="s">${esc(l.size || '')} · ${money(l.price)} each${l.instock ? '' : ' · <b>now out of stock, not counted</b>'}</div></div>
+      <div class="step"><button data-dec="${l.id}" aria-label="Remove one">−</button><span>${l.qty}</span><button data-inc="${l.id}" aria-label="Add one">+</button></div>
+      <div class="sub money">${money(l.instock ? l.sub : 0)}</div></div>`).join('')
+    : '<div class="empty">Your cart is empty.</div>';
+  $('#cartTotal').textContent = money(t.total);
+  $('#readyBtn').disabled = !t.count;
+}
+function renderReady() {
+  const t = totals();
+  $('#readyNum').textContent = '#' + (cart ? cart.code : '…');
+  $('#readyTotal').textContent = money(t.total);
+  $('#readyCount').textContent = `${t.count} item${t.count === 1 ? '' : 's'}`;
+  $('#readyList').innerHTML = lineRows(localLines().filter(l => l.instock));
+}
+function renderPaid() {
+  if (!cart) return;
+  $('#paidTotal').textContent = money(cart.total);
+  $('#paidMeta').textContent = [cart.count + ' items', cart.received ? 'Paid ' + money(cart.received) : '', cart.change > 0 ? 'Change ' + money(cart.change) : ''].filter(Boolean).join(' · ');
+  $('#paidList').innerHTML = lineRows(cart.lines || []);
+}
+
+/* ---------- cart changes ---------- */
+function setQty(id, q) {
+  if (!cart || cart.status === 'paid') return;
+  if (q > 0) items[id] = Math.min(q, 999); else delete items[id];
+  store.set('shop.items', items);
+  dirty = true; render();
+  clearTimeout(syncT); syncT = setTimeout(sync, 350);
+}
+async function sync(extra = {}) {
+  if (!cart) return;
+  clearTimeout(syncT);
+  try {
+    const sent = JSON.stringify(items);
+    cart = await api('PUT', '/api/carts/' + cart.id, { items, ...extra });
+    if (JSON.stringify(items) === sent) dirty = false;
+    store.set('shop.cart', cart);
+    afterServer();
+  } catch (e) {
+    if (e.status === 404) return recreate();
+    setOffline(true); syncT = setTimeout(sync, 4000);
+  }
+}
+// the server dropped our cart (e.g. left open overnight): make a new one with the same items
+async function recreate() {
+  try {
+    cart = await api('POST', '/api/carts', { name: store.get('shop.name') || '' });
+    store.set('shop.cart', cart);
+    if (Object.keys(items).length) await sync();
+    render();
+  } catch { setOffline(true); }
+}
+function afterServer() {
+  if (cart.status === 'paid') { items = {}; store.set('shop.items', items); if (screen !== 'paid') go('paid'); else render(); return; }
+  if (!dirty) { // take the cashier's changes, if any
+    const fromServer = {}; (cart.lines || []).forEach(l => fromServer[l.id] = l.qty);
+    if (JSON.stringify(fromServer) !== JSON.stringify(items)) { items = fromServer; store.set('shop.items', items); }
+  }
+  if (cart.status === 'ready' && screen !== 'ready') go('ready');
+  else render();
+}
+async function refreshCart() {
+  if (!cart || dirty) return;
+  try { cart = await api('GET', '/api/carts/' + cart.id); store.set('shop.cart', cart); afterServer(); }
+  catch (e) { if (e.status === 404 && cart.status !== 'paid') recreate(); else if (!e.status) setOffline(true); }
+}
+async function loadCatalog() {
+  try { catalog = await api('GET', '/api/catalog'); store.set('shop.catalog', catalog); render(); }
+  catch { setOffline(true); }
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const inc = e.target.closest('[data-inc]'), dec = e.target.closest('[data-dec]'), c = e.target.closest('[data-cat]');
+  if (inc) setQty(inc.dataset.inc, (items[inc.dataset.inc] || 0) + 1);
+  if (dec) setQty(dec.dataset.dec, (items[dec.dataset.dec] || 0) - 1);
+  if (c) { cat = c.dataset.cat; renderShop(); }
+});
+$('#q').addEventListener('input', renderShop);
+$('#startBtn').onclick = async () => {
+  const name = $('#nameIn').value.trim(); store.set('shop.name', name);
+  $('#startBtn').disabled = true;
+  try { cart = await api('POST', '/api/carts', { name }); store.set('shop.cart', cart); go('shop'); }
+  catch { setOffline(true); toast("Can't reach the shop. Join the shop Wi-Fi and try again."); }
+  $('#startBtn').disabled = false;
+};
+$('#viewCart').onclick = () => go('cart');
+$('#backBtn').onclick = () => go('shop');
+$('#readyBtn').onclick = async () => { await sync({ status: 'ready' }); if (cart.status === 'ready') go('ready'); };
+$('#moreBtn').onclick = async () => { await sync({ status: 'shopping' }); go('shop'); };
+$('#newBtn').onclick = () => { cart = null; items = {}; store.set('shop.cart', null); store.set('shop.items', {}); $('#nameIn').value = store.get('shop.name') || ''; go('start'); };
+
+/* live updates from the shop */
+function listen() {
+  const es = new EventSource('/api/events');
+  es.onmessage = e => { if (e.data === 'catalog') loadCatalog(); if (e.data === 'carts') refreshCart(); };
+  es.onerror = () => setOffline(true);
+  es.onopen = () => { setOffline(false); loadCatalog(); refreshCart(); if (dirty) sync(); };
+}
+
+/* start */
+$('#nameIn').value = store.get('shop.name') || '';
+if (!cart) go('start');
+else if (cart.status === 'paid') go('paid');
+else if (cart.status === 'ready') go('ready');
+else go('shop');
+loadCatalog();
+listen();
+}
+</script>
+</body>
+</html>

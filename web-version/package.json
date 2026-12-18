@@ -1,0 +1,13 @@
+{
+  "name": "pricecheck",
+  "version": "1.0.0",
+  "description": "Offline supermarket price check and phone cart system for the shop Wi-Fi",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

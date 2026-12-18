@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PriceCheck</title>
+<meta name="claude:search" content="PriceCheck is a supermarket price-check app that runs offline. Shoppers scan a barcode or type a product name and the price shows in large text on a kiosk screen. The owner manages products and prices and prints shelf labels with barcodes. Similar to a store price-lookup kiosk or a point-of-sale price checker.">
+<meta name="color-scheme" content="light">
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#15181c;--muted:#6b7280;--line:#e4e7eb;--brand:#0f766e;--brand-soft:#e6f4f2;--warn:#b45309;--warn-soft:#fef3c7;--danger:#b91c1c;--r:12px}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 14px}
+button:hover{border-color:#cbd0d6}
+button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+button.primary:hover{filter:brightness(1.08)}
+button.danger{color:var(--danger)}
+button.ghost{border-color:transparent;background:transparent}
+input,select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;min-width:0}
+input:focus,select:focus{outline:2px solid var(--brand);outline-offset:-1px;border-color:var(--brand)}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:0 20px;height:58px}
+.logo{font-weight:700;font-size:17px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.logo b{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:7px;background:var(--brand);color:#fff;font-size:14px}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{border:0;background:transparent;padding:8px 12px;color:var(--muted);white-space:nowrap}
+nav button.on{background:var(--brand-soft);color:var(--brand);font-weight:600}
+.shopname{margin-left:auto;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+main{max-width:1100px;margin:0 auto;padding:24px 20px 60px}
+.view{display:none}.view.on{display:block}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.bar .grow{flex:1;min-width:180px}
+.muted{color:var(--muted)}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:#eef0f3;color:var(--muted)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.empty{text-align:center;padding:40px 10px;color:var(--muted)}
+.empty p{margin:0 0 14px}
+
+/* table */
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td.act{text-align:right;white-space:nowrap}
+.code{font-family:ui-monospace,Consolas,monospace;font-size:13px;color:var(--muted)}
+.tablewrap{overflow-x:auto}
+
+/* price check */
+.check{max-width:720px;margin:0 auto;text-align:center}
+.check h1{font-size:28px}
+.searchbig{width:100%;font-size:22px;padding:16px 18px;border-radius:14px;border:2px solid var(--line)}
+.checktools{display:flex;justify-content:center;gap:8px;margin:12px 0 22px;flex-wrap:wrap}
+.result{background:#fff;border:1px solid var(--line);border-radius:18px;padding:34px 24px;margin-top:6px}
+.result .name{font-size:30px;font-weight:700;margin:0}
+.result .size{color:var(--muted);font-size:18px;margin-top:4px}
+.result .price{font-size:72px;font-weight:800;color:var(--brand);margin:16px 0 6px;font-variant-numeric:tabular-nums;line-height:1}
+.result .meta{color:var(--muted);font-size:14px}
+.result.out .price{color:var(--muted);text-decoration:line-through}
+.notfound{background:#fff;border:1px dashed #cbd0d6;border-radius:18px;padding:30px;color:var(--muted);font-size:18px}
+.matches{display:grid;gap:8px;text-align:left}
+.match{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:17px;cursor:pointer;width:100%}
+.match:hover{border-color:var(--brand)}
+.match .p{font-weight:700;color:var(--brand);white-space:nowrap}
+.hint{color:var(--muted);font-size:14px;margin-top:22px}
+
+/* kiosk */
+body.kiosk header{display:none}
+body.kiosk main{padding-top:6vh}
+body.kiosk .notkiosk{display:none!important}
+.exitkiosk{display:none;position:fixed;top:10px;right:10px;opacity:.35}
+body.kiosk .exitkiosk{display:block}
+.kioskshop{display:none;font-size:15px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+body.kiosk .kioskshop{display:block}
+
+/* labels */
+.lblist{max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.lbrow{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.lbrow:last-child{border-bottom:0}
+.lbrow .n{flex:1}
+.lbrow input{width:18px;height:18px;accent-color:var(--brand)}
+.preview{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:16px}
+
+.label{border:1.5px solid #222;border-radius:6px;padding:8px 10px 6px;background:#fff;color:#000;break-inside:avoid;page-break-inside:avoid;display:flex;flex-direction:column}
+.label .ls{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:#555}
+.label .ln{font-weight:700;font-size:14px;line-height:1.2;margin-top:2px}
+.label .lz{font-size:11px;color:#444}
+.label .lp{font-size:30px;font-weight:800;margin:4px 0 8px;line-height:1.15}
+.label .bc{width:100%;height:34px;display:block}
+.label .lf{display:flex;justify-content:space-between;font-size:9px;color:#444;font-family:ui-monospace,Consolas,monospace}
+
+/* dialog */
+dialog{border:0;border-radius:16px;padding:0;width:min(480px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(15,20,25,.45)}
+.dlg{padding:22px}
+.dlg h2{margin:0 0 16px;font-size:19px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{margin-bottom:12px}
+.field input,.field select{width:100%}
+.dlgfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.check-inline{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink)}
+.check-inline input{width:18px;height:18px;accent-color:var(--brand)}
+
+/* camera */
+.cam{position:fixed;inset:0;background:#000;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center}
+.cam.on{display:flex}
+.cam video{max-width:100%;max-height:80vh}
+.cam .frame{position:absolute;width:min(70vw,420px);height:160px;border:3px solid #fff;border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.35)}
+.cam button{position:absolute;bottom:30px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#15181c;color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}
+.toast.on{opacity:1}
+
+.settings{display:grid;gap:16px;max-width:620px}
+.settings h3{margin:0 0 10px;font-size:16px}
+.settings p{margin:0 0 12px;color:var(--muted);font-size:14px}
+
+.welcome{background:var(--brand);color:#fff;border-radius:18px;padding:22px 24px;margin:0 auto 26px;max-width:720px;text-align:left;position:relative}
+.welcome h2{margin:0 0 6px;font-size:22px;line-height:1.2}
+.welcome p{margin:0 0 14px;opacity:.92}
+.welcome ol{margin:0 0 16px;padding-left:20px;display:grid;gap:4px}
+.welcome .row{display:flex;flex-wrap:wrap;gap:8px}
+.welcome button{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:#fff}
+.welcome button.solid{background:#fff;color:var(--brand);border-color:#fff;font-weight:600}
+.welcome .x{position:absolute;top:10px;right:10px;border:0;background:transparent;font-size:20px;line-height:1;padding:6px 10px}
+body.kiosk .welcome{display:none}
+#askMsg{margin:0 0 14px;white-space:pre-line}
+#askIn{width:100%;margin-bottom:12px}
+#printArea{display:none}
+@media print{
+  @page{size:A4;margin:10mm}
+  body{background:#fff}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:grid!important;grid-template-columns:repeat(3,1fr);gap:4mm}
+  .label{border-radius:2mm}
+}
+@media (max-width:640px){
+  header{gap:10px;padding:0 12px}.shopname{display:none}
+  .result .price{font-size:54px}.result .name{font-size:24px}
+  .grid2{grid-template-columns:1fr}
+  .hide-sm{display:none}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><b>₵</b>PriceCheck</div>
+  <nav id="nav">
+    <button data-view="check" class="on">Price Check</button>
+    <button data-view="products">Products</button>
+    <button data-view="labels">Shelf Labels</button>
+    <button data-view="settings">Settings</button>
+  </nav>
+  <div class="shopname" id="shopName"></div>
+</header>
+
+<main>
+  <!-- PRICE CHECK -->
+  <section class="view on" id="view-check">
+    <div class="welcome" id="welcome" hidden>
+      <button class="x" id="welcomeX" title="Hide">×</button>
+      <h2>No more asking "How much is this?"</h2>
+      <p>Customers check prices themselves at a screen in the shop. The owner sets each price once, and prints neat shelf labels. It works without internet.</p>
+      <ol>
+        <li>Tap <b>Simulate a scan</b>, or type a product like "rice" in the box below.</li>
+        <li>Open <b>Products</b> and change a price. The check screen updates at once.</li>
+        <li>Open <b>Shelf Labels</b> to see the price tags with barcodes.</li>
+      </ol>
+      <div class="row">
+        <button class="solid" id="wScan">Simulate a scan</button>
+        <button data-go="products">See products</button>
+        <button data-go="labels">See shelf labels</button>
+      </div>
+    </div>
+    <div class="check">
+      <div class="kioskshop" id="kioskShop"></div>
+      <h1>Check a price</h1>
+      <p class="sub">Scan a barcode or type the product name.</p>
+      <input id="q" class="searchbig" placeholder="Scan or type here…" autocomplete="off" autofocus>
+      <div class="checktools">
+        <button id="camBtn" hidden>Scan with camera</button>
+        <button id="simBtn">Simulate a scan</button>
+        <button id="kioskBtn" class="notkiosk">Start kiosk mode</button>
+      </div>
+      <div id="checkOut"></div>
+    </div>
+    <button class="exitkiosk ghost" id="exitKiosk" title="Exit kiosk">⚙</button>
+  </section>
+
+  <!-- PRODUCTS -->
+  <section class="view" id="view-products">
+    <h1>Products</h1>
+    <p class="sub">Add your products and prices once. Every screen and label uses them.</p>
+    <div class="bar">
+      <input id="pq" class="grow" placeholder="Search products…">
+      <select id="pcat"><option value="">All categories</option></select>
+      <button id="importBtn">Import CSV</button>
+      <button id="exportBtn">Export CSV</button>
+      <button class="primary" id="addBtn">+ Add product</button>
+      <input type="file" id="csvFile" accept=".csv,text/csv" hidden>
+    </div>
+    <div class="card" style="padding:6px 8px"><div class="tablewrap" id="ptable"></div></div>
+  </section>
+
+  <!-- LABELS -->
+  <section class="view" id="view-labels">
+    <h1>Shelf labels</h1>
+    <p class="sub">Print price labels for your shelves. Labels whose price changed since you last printed them are flagged.</p>
+    <div class="bar">
+      <input id="lq" class="grow" placeholder="Search…">
+      <select id="lfilter">
+        <option value="changed">Needs printing</option>
+        <option value="all">All products</option>
+      </select>
+      <button id="selAll">Select all</button>
+      <button id="selNone">Clear</button>
+      <button class="primary" id="printBtn">Print selected</button>
+      <button id="markBtn">Mark selected as printed</button>
+    </div>
+    <div class="card" style="padding:0"><div class="lblist" id="lblist"></div></div>
+    <h3 style="margin:24px 0 0;font-size:15px">Preview <span class="muted" id="lcount"></span></h3>
+    <div class="preview" id="preview"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="view" id="view-settings">
+    <h1>Settings</h1>
+    <p class="sub">Everything is saved on this device. Nothing needs the internet.</p>
+    <div class="settings">
+      <div class="card">
+        <h3>Shop</h3>
+        <div class="grid2">
+          <div class="field"><label>Shop name</label><input id="sShop"></div>
+          <div class="field"><label>Currency symbol</label><input id="sCur"></div>
+        </div>
+        <div class="field"><label>Kiosk PIN (needed to leave kiosk mode, leave blank for none)</label><input id="sPin" inputmode="numeric" maxlength="8"></div>
+        <button class="primary" id="saveSettings">Save settings</button>
+      </div>
+      <div class="card">
+        <h3>Backup</h3>
+        <p>Your products live in this browser. If the browser data is cleared they are lost, so download a backup now and then and keep it on a flash drive.</p>
+        <div class="bar" style="margin:0">
+          <button id="backupBtn">Download backup</button>
+          <button id="restoreBtn">Restore from backup</button>
+          <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Danger zone</h3>
+        <p>Delete every product from this device.</p>
+        <button class="danger" id="wipeBtn">Delete all products</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg">
+  <form class="dlg" id="pform" method="dialog">
+    <h2 id="dlgTitle">Add product</h2>
+    <div class="field"><label>Product name *</label><input name="name" required></div>
+    <div class="grid2">
+      <div class="field"><label>Price *</label><input name="price" type="number" min="0" step="0.01" required></div>
+      <div class="field"><label>Size / unit</label><input name="size" placeholder="e.g. 500g, 1L, each"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>Category</label><input name="category" list="catList"></div>
+      <div class="field"><label>Barcode</label><input name="code" placeholder="Scan it, or leave blank"></div>
+    </div>
+    <div class="field"><label class="check-inline"><input type="checkbox" name="instock" checked> In stock</label></div>
+    <div class="dlgfoot">
+      <button type="button" class="danger ghost" id="delBtn" style="margin-right:auto">Delete</button>
+      <button type="button" id="cancelBtn">Cancel</button>
+      <button type="submit" class="primary">Save</button>
+    </div>
+  </form>
+</dialog>
+<datalist id="catList"></datalist>
+
+<dialog id="ask">
+  <form class="dlg" id="askForm" method="dialog">
+    <h2 id="askTitle"></h2>
+    <p id="askMsg"></p>
+    <input id="askIn" autocomplete="off">
+    <div class="dlgfoot">
+      <button type="button" id="askNo">Cancel</button>
+      <button type="submit" class="primary" id="askYes">OK</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="cam" id="cam"><video id="video" playsinline muted></video><div class="frame"></div><button id="camClose">Close</button></div>
+<div class="toast" id="toast"></div>
+<div id="printArea"></div>
+
+<script>
+/* ---------- storage ---------- */
+const KEY = 'pricecheck.v1';
+const fresh = () => ({ settings: { shop: 'My Supermarket', currency: 'GH₵', pin: '' }, products: [], seq: 1 });
+const FRAMED = (() => { try { return window.top !== window; } catch { return true; } })(); // shared online link runs inside a frame
+let stored = null;
+try { stored = JSON.parse(localStorage.getItem(KEY)); } catch {}
+let db = stored || fresh();
+const DEMO = !stored && (FRAMED || /demo/.test(location.search));
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
+
+/* in-page dialog (replaces alert/confirm/prompt, which shared links block) */
+function ask({ title = '', msg = '', input = false, ok = 'OK', cancel = 'Cancel' }) {
+  return new Promise(res => {
+    const d = $('#ask'), inp = $('#askIn');
+    $('#askTitle').textContent = title; $('#askMsg').textContent = msg;
+    inp.hidden = !input; inp.value = ''; inp.type = input === 'pin' ? 'password' : 'text';
+    $('#askYes').textContent = ok; $('#askNo').textContent = cancel; $('#askNo').hidden = !cancel;
+    const done = v => { d.close(); $('#askForm').onsubmit = $('#askNo').onclick = null; res(v); };
+    $('#askForm').onsubmit = e => { e.preventDefault(); done(input ? inp.value : true); };
+    $('#askNo').onclick = () => done(input ? null : false);
+    d.oncancel = e => { e.preventDefault(); done(input ? null : false); };
+    d.showModal(); (input ? inp : $('#askYes')).focus();
+  });
+}
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = n => db.settings.currency + ' ' + Number(n).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const norm = s => String(s || '').toLowerCase().trim();
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const today = () => new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); }
+function nextCode() {
+  let c;
+  do { c = 'P' + String(db.seq++).padStart(5, '0'); } while (db.products.some(p => p.code === c));
+  return c;
+}
+const needsPrint = p => p.printedPrice !== p.price;
+const findByCode = code => db.products.find(p => norm(p.code) === norm(code));
+
+/* ---------- Code 128 (set B) barcode as SVG ---------- */
+const C128 = ['212222','222122','222221','121223','121322','131222','122213','122312','132212','221213','221312','231212','112232','122132','122231','113222','123122','123221','223211','221132','221231','213212','223112','312131','311222','321122','321221','312212','322112','322211','212123','212321','232121','111323','131123','131321','112313','132113','132311','211313','231113','231311','112133','112331','132131','113123','113321','133121','313121','211331','231131','213113','213311','213131','311123','311321','331121','312113','312311','332111','314111','221411','431111','111224','111422','121124','121421','141122','141221','112214','112412','122114','122411','142112','142211','241211','221114','413111','241112','134111','111242','121142','121241','114212','124112','124211','411212','421112','421211','212141','214121','412121','111143','111341','131141','114113','114311','411113','411311','113141','114131','311141','411131','211412','211214','211232','2331112'];
+function barcode(text) {
+  const vals = [104];
+  for (const ch of String(text)) { const c = ch.charCodeAt(0); vals.push(c >= 32 && c <= 126 ? c - 32 : 0); }
+  let sum = 104; for (let i = 1; i < vals.length; i++) sum += i * vals[i];
+  vals.push(sum % 103, 106);
+  let x = 10, r = '';
+  for (const v of vals) { const p = C128[v]; for (let i = 0; i < p.length; i++) { const w = +p[i]; if (i % 2 === 0) r += `<rect x="${x}" width="${w}" height="40"/>`; x += w; } }
+  return `<svg class="bc" viewBox="0 0 ${x + 10} 40" preserveAspectRatio="none" shape-rendering="crispEdges">${r}</svg>`;
+}
+
+/* ---------- navigation ---------- */
+function show(view) {
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'view-' + view));
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+  if (view === 'check') { $('#q').focus(); }
+  if (view === 'products') renderProducts();
+  if (view === 'labels') renderLabels();
+  if (view === 'settings') fillSettings();
+}
+$('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.view); });
+function renderHeader() { $('#shopName').textContent = db.settings.shop; $('#kioskShop').textContent = db.settings.shop; }
+
+/* ---------- price check ---------- */
+let resetT;
+function search(q) {
+  q = norm(q); if (!q) return [];
+  const words = q.split(/\s+/);
+  return db.products.filter(p => {
+    const hay = norm(p.name + ' ' + p.size + ' ' + p.category + ' ' + p.code);
+    return words.every(w => hay.includes(w));
+  }).sort((a, b) => a.name.localeCompare(b.name));
+}
+function showProduct(p) {
+  $('#checkOut').innerHTML = `
+    <div class="result ${p.instock === false ? 'out' : ''}">
+      <p class="name">${esc(p.name)}</p>
+      ${p.size ? `<div class="size">${esc(p.size)}</div>` : ''}
+      <div class="price">${money(p.price)}</div>
+      <div class="meta">${p.instock === false ? '<span class="pill warn">Out of stock</span>' : (p.category ? esc(p.category) : '')}</div>
+    </div>`;
+  armReset();
+}
+function armReset() {
+  clearTimeout(resetT);
+  resetT = setTimeout(() => { $('#q').value = ''; renderCheck(); }, 15000);
+}
+function renderCheck(exact) {
+  const q = $('#q').value;
+  const out = $('#checkOut');
+  if (!db.products.length) {
+    out.innerHTML = `<div class="notfound">No products yet. <span class="notkiosk">Go to <b>Products</b> to add some.</span></div>`;
+    return;
+  }
+  if (!q.trim()) { out.innerHTML = `<p class="hint">Tip: plug in a USB barcode scanner. It types the code here automatically.</p>`; return; }
+  const hit = findByCode(q);
+  if (hit) return showProduct(hit);
+  const m = search(q);
+  if (exact && m.length === 1) return showProduct(m[0]);
+  if (!m.length) { out.innerHTML = `<div class="notfound">Sorry, we couldn't find “${esc(q)}”.<br>Please ask a staff member.</div>`; armReset(); return; }
+  out.innerHTML = `<div class="matches">${m.slice(0, 8).map(p =>
+    `<button class="match" data-id="${p.id}"><span>${esc(p.name)} <span class="muted">${esc(p.size || '')}</span></span><span class="p">${money(p.price)}</span></button>`).join('')}</div>
+    ${m.length > 8 ? `<p class="hint">${m.length - 8} more… keep typing to narrow it down.</p>` : ''}`;
+  armReset();
+}
+$('#q').addEventListener('input', () => renderCheck(false));
+$('#q').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { renderCheck(true); const hit = findByCode($('#q').value); if (hit) $('#q').select(); }
+  if (e.key === 'Escape') { $('#q').value = ''; renderCheck(); }
+});
+$('#checkOut').addEventListener('click', e => {
+  const b = e.target.closest('.match'); if (!b) return;
+  const p = db.products.find(x => x.id === b.dataset.id); if (p) { showProduct(p); $('#q').value = p.name; $('#q').select(); }
+});
+
+/* kiosk mode */
+$('#kioskBtn').onclick = () => {
+  document.body.classList.add('kiosk');
+  document.documentElement.requestFullscreen?.().catch(() => {});
+  $('#q').focus();
+};
+$('#exitKiosk').onclick = async () => {
+  if (db.settings.pin) {
+    const v = await ask({ title: 'Leave kiosk mode', msg: 'Enter the staff PIN.', input: 'pin' });
+    if (v !== db.settings.pin) { if (v !== null) toast('Wrong PIN'); $('#q').focus(); return; }
+  }
+  document.body.classList.remove('kiosk');
+  if (document.fullscreenElement) document.exitFullscreen();
+};
+// keep the search box focused in kiosk so a scanner always types into it
+document.addEventListener('click', () => { if (document.body.classList.contains('kiosk') && !$('#cam').classList.contains('on') && !$('#ask').open) setTimeout(() => $('#q').focus(), 0); });
+
+/* simulate a barcode scanner: types a random product's code, as a real scanner would */
+function simulateScan() {
+  if (!db.products.length) return toast('Add some products first');
+  const p = db.products[Math.floor(Math.random() * db.products.length)];
+  const q = $('#q'); q.value = ''; let i = 0;
+  const t = setInterval(() => { q.value += p.code[i++]; if (i >= p.code.length) { clearInterval(t); renderCheck(true); q.select(); } }, 35);
+  q.focus();
+}
+$('#simBtn').onclick = simulateScan;
+$('#wScan').onclick = () => { simulateScan(); $('#q').scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+$('#welcome').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) show(b.dataset.go); });
+$('#welcomeX').onclick = () => { $('#welcome').hidden = true; };
+
+/* camera scanning (only where the browser supports it, e.g. Chrome on Android) */
+let stream, camLoop;
+if ('BarcodeDetector' in window) $('#camBtn').hidden = false;
+$('#camBtn').onclick = async () => {
+  try {
+    const det = new BarcodeDetector();
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    const v = $('#video'); v.srcObject = stream; await v.play();
+    $('#cam').classList.add('on');
+    camLoop = setInterval(async () => {
+      try {
+        const codes = await det.detect(v);
+        if (codes.length) { closeCam(); $('#q').value = codes[0].rawValue; renderCheck(true); }
+      } catch {}
+    }, 300);
+  } catch { toast('Could not open the camera'); }
+};
+function closeCam() { clearInterval(camLoop); stream?.getTracks().forEach(t => t.stop()); $('#cam').classList.remove('on'); $('#q').focus(); }
+$('#camClose').onclick = closeCam;
+
+/* ---------- products ---------- */
+function categories() { return [...new Set(db.products.map(p => p.category).filter(Boolean))].sort(); }
+function renderProducts() {
+  const cats = categories(), cur = $('#pcat').value;
+  $('#pcat').innerHTML = '<option value="">All categories</option>' + cats.map(c => `<option ${c === cur ? 'selected' : ''}>${esc(c)}</option>`).join('');
+  $('#catList').innerHTML = cats.map(c => `<option value="${esc(c)}">`).join('');
+  if (!db.products.length) {
+    $('#ptable').innerHTML = `<div class="empty"><p>No products yet.</p><button class="primary" onclick="openForm()">+ Add your first product</button> <button onclick="loadSamples()">Load sample products</button></div>`;
+    return;
+  }
+  let list = $('#pq').value ? search($('#pq').value) : [...db.products].sort((a, b) => a.name.localeCompare(b.name));
+  if ($('#pcat').value) list = list.filter(p => p.category === $('#pcat').value);
+  $('#ptable').innerHTML = `<table><thead><tr><th>Product</th><th class="hide-sm">Category</th><th class="hide-sm">Barcode</th><th class="num">Price</th><th></th></tr></thead><tbody>
+    ${list.map(p => `<tr>
+      <td><b>${esc(p.name)}</b> <span class="muted">${esc(p.size || '')}</span>
+        ${p.instock === false ? ' <span class="pill warn">Out of stock</span>' : ''}
+        ${needsPrint(p) ? ' <span class="pill">Label not printed</span>' : ''}</td>
+      <td class="hide-sm">${esc(p.category || '')}</td>
+      <td class="hide-sm code">${esc(p.code)}</td>
+      <td class="num"><b>${money(p.price)}</b></td>
+      <td class="act"><button class="ghost" data-edit="${p.id}">Edit</button></td></tr>`).join('')}
+    </tbody></table>
+    ${list.length ? '' : '<div class="empty">No products match.</div>'}
+    <p class="muted" style="margin:10px;font-size:13px">${db.products.length} product${db.products.length === 1 ? '' : 's'}</p>`;
+}
+$('#pq').addEventListener('input', renderProducts);
+$('#pcat').addEventListener('change', renderProducts);
+$('#ptable').addEventListener('click', e => { const b = e.target.closest('[data-edit]'); if (b) openForm(db.products.find(p => p.id === b.dataset.edit)); });
+
+let editing = null;
+function openForm(p) {
+  editing = p || null;
+  const f = $('#pform'); f.reset();
+  $('#dlgTitle').textContent = p ? 'Edit product' : 'Add product';
+  $('#delBtn').hidden = !p;
+  if (p) { f.name.value = p.name; f.price.value = p.price; f.size.value = p.size || ''; f.category.value = p.category || ''; f.code.value = p.code; f.instock.checked = p.instock !== false; }
+  $('#dlg').showModal(); f.name.focus();
+}
+$('#addBtn').onclick = () => openForm();
+$('#cancelBtn').onclick = () => $('#dlg').close();
+// stop a barcode scanner's Enter key from submitting the form while in the barcode field
+$('#pform').code.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#pform').category.focus(); } });
+$('#pform').addEventListener('submit', e => {
+  const f = e.target;
+  const code = f.code.value.trim();
+  const clash = code && db.products.find(p => norm(p.code) === norm(code) && p !== editing);
+  if (clash) { e.preventDefault(); toast(`Barcode already used by “${clash.name}”`); return; }
+  const data = { name: f.name.value.trim(), price: Math.round(parseFloat(f.price.value) * 100) / 100, size: f.size.value.trim(), category: f.category.value.trim(), instock: f.instock.checked };
+  if (editing) { Object.assign(editing, data, { code: code || editing.code, updated: Date.now() }); toast('Saved'); }
+  else { db.products.push({ id: uid(), code: code || nextCode(), ...data, updated: Date.now(), printedPrice: null }); toast('Product added'); }
+  save(); renderProducts();
+});
+$('#delBtn').onclick = async () => {
+  const target = editing; if (!target) return;
+  $('#dlg').close();
+  if (!await ask({ title: 'Delete product?', msg: `“${target.name}” will be removed.`, ok: 'Delete' })) return;
+  db.products = db.products.filter(p => p !== target); save(); renderProducts(); toast('Deleted');
+};
+
+function loadSamples(quiet) {
+  const s = [['Long Grain Rice', 185, '5kg', 'Grains'], ['Sugar', 22, '1kg', 'Baking'], ['Vegetable Oil', 48.5, '1L', 'Cooking'], ['Tomato Paste', 14, '400g', 'Cooking'], ['Evaporated Milk', 11.5, '160g', 'Dairy'], ['Sliced Bread', 25, 'loaf', 'Bakery'], ['Eggs', 95, 'crate of 30', 'Dairy'], ['Bottled Water', 6, '1.5L', 'Drinks'], ['Spaghetti', 16, '500g', 'Grains'], ['Bar Soap', 9.5, 'each', 'Household'], ['Chocolate Drink Powder', 72, '400g', 'Drinks'], ['Toilet Roll', 42, 'pack of 4', 'Household']];
+  s.forEach(([name, price, size, category]) => db.products.push({ id: uid(), code: nextCode(), name, price, size, category, instock: true, updated: Date.now(), printedPrice: null }));
+  save(); renderProducts(); if (!quiet) toast('Sample products loaded');
+}
+
+/* CSV import / export */
+function csvCell(v) { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+async function download(name, text, type) {
+  if (FRAMED) { // shared links block downloads: copy instead
+    try { await navigator.clipboard.writeText(text); toast('Copied. Paste it into Notepad or Excel and save'); }
+    catch { toast('Downloads work in the installed version'); }
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$('#exportBtn').onclick = () => {
+  const rows = [['name', 'price', 'size', 'category', 'barcode', 'in_stock'], ...db.products.map(p => [p.name, p.price.toFixed(2), p.size, p.category, p.code, p.instock === false ? 'no' : 'yes'])];
+  download('products.csv', '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n'), 'text/csv');
+};
+function parseCSV(text) {
+  const rows = []; let row = [], cell = '', q = false;
+  text = text.replace(/^\ufeff/, '');
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === ',' || c === ';') { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim()));
+}
+$('#importBtn').onclick = () => $('#csvFile').click();
+$('#csvFile').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  const rows = parseCSV(await file.text()); if (!rows.length) return toast('That file is empty');
+  const head = rows[0].map(norm);
+  const col = (...names) => head.findIndex(h => names.includes(h));
+  const ix = { name: col('name', 'product', 'product name', 'item'), price: col('price', 'amount', 'cost'), size: col('size', 'unit'), category: col('category', 'section'), code: col('barcode', 'code', 'sku'), stock: col('in_stock', 'in stock', 'stock') };
+  if (ix.name < 0 || ix.price < 0) return toast('The CSV needs a “name” and a “price” column');
+  let added = 0, updated = 0;
+  for (const r of rows.slice(1)) {
+    const name = (r[ix.name] || '').trim(), price = parseFloat(String(r[ix.price] || '').replace(/[^\d.]/g, ''));
+    if (!name || isNaN(price)) continue;
+    const code = ix.code >= 0 ? (r[ix.code] || '').trim() : '';
+    const data = { name, price: Math.round(price * 100) / 100 };
+    if (ix.size >= 0) data.size = (r[ix.size] || '').trim();
+    if (ix.category >= 0) data.category = (r[ix.category] || '').trim();
+    if (ix.stock >= 0) data.instock = !/^(no|0|false|out)$/i.test((r[ix.stock] || '').trim());
+    const existing = code ? findByCode(code) : db.products.find(p => norm(p.name) === norm(name) && norm(p.size) === norm(data.size));
+    if (existing) { Object.assign(existing, data, { updated: Date.now() }); updated++; }
+    else { db.products.push({ id: uid(), code: code || nextCode(), size: '', category: '', instock: true, ...data, updated: Date.now(), printedPrice: null }); added++; }
+  }
+  save(); renderProducts(); toast(`${added} added, ${updated} updated`);
+};
+
+/* ---------- labels ---------- */
+const picked = new Set();
+function labelHTML(p) {
+  return `<div class="label">
+    <div class="ls">${esc(db.settings.shop)}</div>
+    <div class="ln">${esc(p.name)}</div>
+    <div class="lz">${esc(p.size || '')}&nbsp;</div>
+    <div class="lp">${money(p.price)}</div>
+    ${barcode(p.code)}
+    <div class="lf"><span>${esc(p.code)}</span><span>${today()}</span></div></div>`;
+}
+function labelList() {
+  let list = $('#lq').value ? search($('#lq').value) : [...db.products].sort((a, b) => a.name.localeCompare(b.name));
+  if ($('#lfilter').value === 'changed') list = list.filter(needsPrint);
+  return list;
+}
+function renderLabels() {
+  const list = labelList();
+  $('#lblist').innerHTML = list.length ? list.map(p => `<label class="lbrow"><input type="checkbox" data-id="${p.id}" ${picked.has(p.id) ? 'checked' : ''}>
+      <span class="n"><b>${esc(p.name)}</b> <span class="muted">${esc(p.size || '')}</span></span>
+      ${needsPrint(p) ? `<span class="pill warn">${p.printedPrice == null ? 'Never printed' : 'Was ' + money(p.printedPrice)}</span>` : '<span class="pill">Up to date</span>'}
+      <b>${money(p.price)}</b></label>`).join('')
+    : `<div class="empty">${db.products.length ? 'All labels are up to date.' : 'No products yet.'}</div>`;
+  renderPreview();
+}
+function selected() { return db.products.filter(p => picked.has(p.id)); }
+function renderPreview() {
+  const s = selected();
+  $('#lcount').textContent = s.length ? `(${s.length} label${s.length === 1 ? '' : 's'})` : '';
+  $('#preview').innerHTML = s.length ? s.map(labelHTML).join('') : '<p class="muted">Tick products above to see their labels here.</p>';
+}
+$('#lblist').addEventListener('change', e => { const id = e.target.dataset.id; if (!id) return; e.target.checked ? picked.add(id) : picked.delete(id); renderPreview(); });
+$('#lq').addEventListener('input', renderLabels);
+$('#lfilter').addEventListener('change', renderLabels);
+$('#selAll').onclick = () => { labelList().forEach(p => picked.add(p.id)); renderLabels(); };
+$('#selNone').onclick = () => { picked.clear(); renderLabels(); };
+$('#printBtn').onclick = () => {
+  const s = selected(); if (!s.length) return toast('Select some products first');
+  if (FRAMED) return ask({ title: 'Ready to print', msg: `In the shop version this sends ${s.length} label${s.length === 1 ? '' : 's'} to the printer, 3 across on A4 paper, exactly as shown in the preview.`, cancel: '' });
+  $('#printArea').innerHTML = s.map(labelHTML).join('');
+  window.print();
+};
+$('#markBtn').onclick = () => {
+  const s = selected(); if (!s.length) return toast('Select some products first');
+  s.forEach(p => p.printedPrice = p.price); save(); picked.clear(); renderLabels(); toast(`${s.length} marked as printed`);
+};
+
+/* ---------- settings ---------- */
+function fillSettings() { $('#sShop').value = db.settings.shop; $('#sCur').value = db.settings.currency; $('#sPin').value = db.settings.pin; }
+$('#saveSettings').onclick = () => {
+  db.settings.shop = $('#sShop').value.trim() || 'My Supermarket';
+  db.settings.currency = $('#sCur').value.trim() || 'GH₵';
+  db.settings.pin = $('#sPin').value.trim();
+  save(); renderHeader(); toast('Settings saved');
+};
+$('#backupBtn').onclick = () => download(`pricecheck-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(db, null, 1), 'application/json');
+$('#restoreBtn').onclick = () => $('#restoreFile').click();
+$('#restoreFile').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!Array.isArray(data.products) || !data.settings) throw 0;
+    if (!await ask({ title: 'Restore backup?', msg: `Replace everything on this device with the backup (${data.products.length} products)?`, ok: 'Restore' })) return;
+    db = data; save(); renderHeader(); fillSettings(); toast('Backup restored');
+  } catch { toast('That is not a PriceCheck backup file'); }
+};
+$('#wipeBtn').onclick = async () => {
+  if (!db.products.length) return toast('There are no products');
+  const v = await ask({ title: 'Delete all products?', msg: `Type DELETE to remove all ${db.products.length} products. This cannot be undone.`, input: true, ok: 'Delete all' });
+  if (v !== 'DELETE') return;
+  db.products = []; save(); toast('All products deleted');
+};
+
+if (DEMO) {
+  db.settings.shop = 'Demo Supermarket';
+  loadSamples(true);
+  $('#welcome').hidden = false;
+}
+renderHeader();
+renderCheck();
+if (!FRAMED) $('#q').focus();
+</script>
+</body>
+</html>

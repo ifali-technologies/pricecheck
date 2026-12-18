@@ -1,0 +1,25 @@
+# Build output and tool caches
+**/build/
+**/.dart_tool/
+**/.gradle/
+**/.idea/
+*.iml
+**/.flutter-plugins-dependencies
+**/android/local.properties
+**/android/key.properties
+*.jks
+*.keystore
+
+# Release files go on the GitHub Releases page, not in the code
+APKs/
+*.apk
+
+# Private: sales notes and local shop data
+PITCH-GUIDE.md
+**/backups/
+**/data.json
+web-version/node_modules/
+
+# Scratch
+branding/preview.png
+branding/adaptive_preview.png

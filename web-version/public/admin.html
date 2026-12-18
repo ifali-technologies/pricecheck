@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PriceCheck – Owner</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:0 20px;height:58px}
+.logo{font-weight:700;font-size:17px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.logo b{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:7px;background:var(--brand);color:#fff;font-size:14px}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{border:0;background:transparent;padding:8px 12px;color:var(--muted);white-space:nowrap;position:relative}
+nav button.on{background:var(--brand-soft);color:var(--brand);font-weight:600}
+nav .badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:99px;background:var(--danger);color:#fff;font-size:11px;line-height:18px;margin-left:4px;font-weight:700}
+.shopname{margin-left:auto;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{max-width:1200px;margin:0 auto;padding:24px 20px 60px}
+.view{display:none}.view.on{display:block}
+
+/* login */
+.login{max-width:340px;margin:12vh auto;text-align:center}
+.login input{width:100%;text-align:center;font-size:24px;letter-spacing:.3em;margin:14px 0}
+.login button{width:100%;min-height:46px}
+
+/* counter */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.stat span{font-size:13px;color:var(--muted)}
+.stat b{display:block;font-size:26px;line-height:1.2}
+.stat.hot{border-color:var(--brand);background:var(--brand-soft)}
+.counter{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:18px;align-items:start}
+.carts{display:grid;gap:8px}
+.cartcard{text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center}
+.cartcard .num{font-size:24px;font-weight:800;grid-row:span 2;color:var(--brand);font-variant-numeric:tabular-nums}
+.cartcard .who{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cartcard .tot{font-weight:700;text-align:right}
+.cartcard .meta{font-size:13px;color:var(--muted)}
+.cartcard.ready{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+.cartcard.sel{background:var(--brand-soft)}
+.detail{position:sticky;top:76px}
+.dhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.dhead h2{margin:0;font-size:22px}
+.dl{width:100%;border-collapse:collapse;margin:10px 0}
+.dl td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.dl tr.out td{background:var(--warn-soft)}
+.dl .n{font-weight:600}
+.dl .r{text-align:right;white-space:nowrap}
+.addwrap{position:relative;margin:10px 0}
+.addwrap input{width:100%}
+.addres{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.12);z-index:4;max-height:300px;overflow:auto}
+.addres button{display:flex;justify-content:space-between;gap:10px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left}
+.grand{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--ink);padding-top:12px;margin-top:6px}
+.grand b{font-size:34px}
+.pay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end;margin-top:14px}
+.pay .change{font-size:15px;padding-bottom:10px}
+.payrow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.payrow .primary{flex:1;min-height:50px;font-size:17px;font-weight:600}
+.tip{font-size:13px;color:var(--muted);margin:8px 0 0}
+
+/* products */
+table.t{width:100%;border-collapse:collapse}
+.t th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+.t td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.t tr:last-child td{border-bottom:0}
+.t .num{text-align:right;font-variant-numeric:tabular-nums}
+.t .act{text-align:right;white-space:nowrap}
+.code{font-family:ui-monospace,Consolas,monospace;font-size:13px;color:var(--muted)}
+.switch{position:relative;display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;white-space:nowrap}
+.switch input{appearance:none;width:40px;height:24px;border-radius:99px;background:#d1d5db;position:relative;cursor:pointer;margin:0;border:0;padding:0;transition:background .15s}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.switch input:checked{background:var(--brand)}
+.switch input:checked::after{left:19px}
+.scroll{overflow-x:auto}
+
+/* labels */
+.lblist{max-height:55vh;overflow:auto}
+.lbrow{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer;margin:0;color:var(--ink);font-size:15px}
+.lbrow:last-child{border-bottom:0}
+.lbrow .n{flex:1}
+.lbrow input{width:18px;height:18px;accent-color:var(--brand)}
+.preview{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:16px}
+.label{border:1.5px solid #222;border-radius:6px;padding:8px 10px 6px;background:#fff;color:#000;break-inside:avoid;page-break-inside:avoid;display:flex;flex-direction:column}
+.label .ls{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:#555}
+.label .ln{font-weight:700;font-size:14px;line-height:1.2;margin-top:2px}
+.label .lz{font-size:11px;color:#444}
+.label .lp{font-size:30px;font-weight:800;margin:4px 0 8px;line-height:1.15}
+.label .bc{width:100%;height:34px;display:block}
+.label .lf{display:flex;justify-content:space-between;font-size:9px;color:#444;font-family:ui-monospace,Consolas,monospace}
+
+/* sales */
+.sale{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+.sale summary{display:flex;gap:12px;align-items:center;padding:12px 14px;cursor:pointer;list-style:none}
+.sale summary::-webkit-details-marker{display:none}
+.sale summary .w{flex:1}
+.sale .items{padding:0 14px 12px;font-size:14px}
+.sale .items div{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-top:1px dashed var(--line)}
+
+/* settings + poster */
+.settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;align-items:start}
+.settings h3{margin:0 0 10px;font-size:16px}
+.settings p{margin:0 0 12px;color:var(--muted);font-size:14px}
+.poster{background:#fff;color:#000;border:1px solid var(--line);border-radius:12px;padding:28px;text-align:center}
+.poster h2{font-size:30px;margin:0 0 6px;color:var(--brand);line-height:1.15}
+.poster .lead{font-size:16px;margin:0 0 20px;color:#333}
+.poster .qrs{display:flex;gap:24px;justify-content:center;flex-wrap:wrap}
+.poster .qrs>div{flex:1;min-width:180px;max-width:260px}
+.poster .qr svg{width:100%;height:auto;display:block}
+.poster .qrs b{display:block;font-size:18px;margin-top:6px}
+.poster .qrs span{display:block;font-size:14px;color:#333;word-break:break-all}
+.poster .steps{margin:22px auto 0;text-align:left;max-width:420px;font-size:15px}
+
+#printArea{display:none}
+@media print{
+  @page{size:A4;margin:10mm}
+  body{background:#fff}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important}
+  #printArea.labels{display:grid!important;grid-template-columns:repeat(3,1fr);gap:4mm}
+  #printArea .poster{border:0;padding:10mm 0}
+  #printArea .poster h2{font-size:40px}
+  #printArea .poster .lead{font-size:20px}
+}
+@media (max-width:860px){
+  .counter{grid-template-columns:minmax(0,1fr)}
+  .detail{position:static}
+}
+@media (max-width:640px){
+  header{gap:10px;padding:0 12px}.shopname{display:none}
+  main{padding:18px 14px 60px}
+  .stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .stats .stat:last-child{grid-column:span 2}
+  .hide-sm{display:none}
+  .pay{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="offline" id="offline">Lost connection to the PriceCheck server. Is its window still open on the shop laptop?</div>
+
+<header>
+  <div class="logo"><b>₵</b>PriceCheck</div>
+  <nav id="nav" hidden>
+    <button data-view="counter" class="on">Counter<span class="badge" id="readyBadge" hidden></span></button>
+    <button data-view="products">Products</button>
+    <button data-view="labels">Shelf Labels</button>
+    <button data-view="sales">Sales</button>
+    <button data-view="settings">Settings</button>
+  </nav>
+  <div class="shopname" id="shopName"></div>
+</header>
+
+<main>
+  <!-- LOGIN -->
+  <section class="view on" id="view-login">
+    <form class="login card" id="loginForm">
+      <h1>Owner login</h1>
+      <p class="muted" style="margin:0">Enter your PIN.</p>
+      <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" required>
+      <button class="primary" type="submit">Log in</button>
+      <p class="muted" style="font-size:13px;margin:12px 0 0">First time? The PIN is 1234. Change it in Settings.</p>
+    </form>
+  </section>
+
+  <!-- COUNTER -->
+  <section class="view" id="view-counter">
+    <div class="stats">
+      <div class="stat hot"><span>Ready to pay</span><b id="stReady">0</b></div>
+      <div class="stat"><span>Still shopping</span><b id="stShop">0</b></div>
+      <div class="stat"><span>Sales today</span><b class="money" id="stToday">0</b></div>
+    </div>
+    <div class="counter">
+      <div>
+        <div class="bar" style="justify-content:space-between">
+          <b>Customer carts</b>
+          <button id="newCartBtn">+ Walk-in customer</button>
+        </div>
+        <div class="carts" id="carts"></div>
+      </div>
+      <div class="card detail" id="detail">
+        <div id="dEmpty" class="empty"><p>Pick a cart to see its items and total.</p><p style="font-size:14px">Customers who are ready to pay show at the top.</p></div>
+        <div id="dBody" hidden>
+          <div class="dhead"><h2 id="dTitle"></h2><span id="dStatus"></span></div>
+          <div class="muted" id="dMeta" style="font-size:13px"></div>
+          <table class="dl"><tbody id="dLines"></tbody></table>
+          <div class="addwrap">
+            <input id="addQ" placeholder="Add an item: type a name or scan a barcode" autocomplete="off">
+            <div class="addres" id="addRes" hidden></div>
+          </div>
+          <div class="grand"><span>Total</span><b class="money" id="dTotal"></b></div>
+          <div class="pay">
+            <div><label for="cash">Cash received (optional)</label><input id="cash" type="number" min="0" step="0.01" inputmode="decimal" style="width:100%"></div>
+            <div class="change" id="change"></div>
+          </div>
+          <div class="payrow">
+            <button class="primary" id="payBtn">Mark as paid</button>
+            <button class="danger" id="cancelCartBtn">Cancel cart</button>
+          </div>
+          <p class="tip">Check the customer's basket against this list before taking payment.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRODUCTS -->
+  <section class="view" id="view-products">
+    <h1>Products</h1>
+    <p class="sub">Change a price or switch an item off when it runs out. Customers' phones update straight away.</p>
+    <div class="bar">
+      <input id="pq" class="grow" placeholder="Search products…">
+      <select id="pcat"><option value="">All categories</option></select>
+      <select id="pstock"><option value="">In and out of stock</option><option value="in">In stock</option><option value="out">Out of stock</option></select>
+      <button id="importBtn">Import CSV</button>
+      <button id="exportBtn">Export CSV</button>
+      <button class="primary" id="addBtn">+ Add product</button>
+      <input type="file" id="csvFile" accept=".csv,text/csv" hidden>
+    </div>
+    <div class="card scroll" style="padding:6px 8px" id="ptable"></div>
+  </section>
+
+  <!-- LABELS -->
+  <section class="view" id="view-labels">
+    <h1>Shelf labels</h1>
+    <p class="sub">Print price labels for your shelves. Labels whose price changed since you last printed them are flagged.</p>
+    <div class="bar">
+      <input id="lq" class="grow" placeholder="Search…">
+      <select id="lfilter"><option value="changed">Needs printing</option><option value="all">All products</option></select>
+      <button id="selAll">Select all</button>
+      <button id="selNone">Clear</button>
+      <button class="primary" id="printBtn">Print selected</button>
+      <button id="markBtn">Mark selected as printed</button>
+    </div>
+    <div class="card lblist" style="padding:0" id="lblist"></div>
+    <h3 style="margin:24px 0 0;font-size:15px">Preview <span class="muted" id="lcount"></span></h3>
+    <div class="preview" id="preview"></div>
+  </section>
+
+  <!-- SALES -->
+  <section class="view" id="view-sales">
+    <h1>Sales</h1>
+    <p class="sub">Every cart marked as paid, by day.</p>
+    <div class="bar">
+      <input type="date" id="sdate">
+      <button id="sExport">Export day as CSV</button>
+    </div>
+    <div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <div class="stat hot"><span>Total</span><b class="money" id="sTotal"></b></div>
+      <div class="stat"><span>Customers served</span><b id="sCount"></b></div>
+    </div>
+    <div id="salesList"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="view" id="view-settings">
+    <h1>Settings</h1>
+    <p class="sub">Everything is saved on the shop laptop. Nothing needs the internet.</p>
+    <div class="settings">
+      <div style="display:grid;gap:16px">
+        <div class="card">
+          <h3>Shop</h3>
+          <div class="grid2">
+            <div class="field"><label for="sShop">Shop name</label><input id="sShop"></div>
+            <div class="field"><label for="sCur">Currency symbol</label><input id="sCur"></div>
+          </div>
+          <div class="grid2">
+            <div class="field"><label for="sWifi">Shop Wi-Fi name</label><input id="sWifi" placeholder="for the poster"></div>
+            <div class="field"><label for="sWifiPass">Wi-Fi password</label><input id="sWifiPass"></div>
+          </div>
+          <div class="field"><label for="sPin">New owner PIN (4–8 digits, leave blank to keep)</label><input id="sPin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div>
+          <button class="primary" id="saveSettings">Save settings</button>
+        </div>
+        <div class="card">
+          <h3>Backup</h3>
+          <p>The laptop saves a backup copy every day in the "backups" folder. You can also download one to keep on a flash drive.</p>
+          <div class="bar" style="margin:0">
+            <button id="backupBtn">Download backup</button>
+            <button id="restoreBtn">Restore from backup</button>
+            <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Customer poster</h3>
+        <p>Print this and put it at the entrance. Customers scan the codes with their phone camera to join the Wi-Fi and open the shop.</p>
+        <div class="bar">
+          <label for="addrSel" style="margin:0">Address</label>
+          <select id="addrSel" class="grow"></select>
+          <button class="primary" id="posterBtn">Print poster</button>
+        </div>
+        <div id="poster"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg">
+  <form class="dlg" id="pform">
+    <h2 id="dlgTitle">Add product</h2>
+    <div class="field"><label for="fName">Product name *</label><input id="fName" name="name" required></div>
+    <div class="grid2">
+      <div class="field"><label for="fPrice">Price *</label><input id="fPrice" name="price" type="number" min="0" step="0.01" inputmode="decimal" required></div>
+      <div class="field"><label for="fSize">Size / unit</label><input id="fSize" name="size" placeholder="e.g. 500g, 1L, each"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label for="fCat">Category</label><input id="fCat" name="category" list="catList"></div>
+      <div class="field"><label for="fCode">Barcode</label><input id="fCode" name="code" placeholder="Scan it, or leave blank"></div>
+    </div>
+    <div class="field"><label class="check-inline"><input type="checkbox" name="instock" checked> Available (in stock)</label></div>
+    <div class="dlgfoot">
+      <button type="button" class="danger ghost" id="delBtn" style="margin-right:auto">Delete</button>
+      <button type="button" id="cancelBtn">Cancel</button>
+      <button type="submit" class="primary">Save</button>
+    </div>
+  </form>
+</dialog>
+<datalist id="catList"></datalist>
+
+<dialog id="ask">
+  <form class="dlg" id="askForm">
+    <h2 id="askTitle"></h2>
+    <p id="askMsg"></p>
+    <input id="askIn" autocomplete="off">
+    <div class="dlgfoot">
+      <button type="button" id="askNo">Cancel</button>
+      <button type="submit" class="primary" id="askYes">OK</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast"></div>
+<div id="printArea"></div>
+
+<script src="/vendor/qrcode.js"></script>
+<script>
+{
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s || '').toLowerCase().trim();
+let toastT;
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); };
+const localDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const time = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.floor(m / 60) + ' h ago'; };
+
+let token = sessionStorage.getItem('pc.token');
+let S = { settings: { shop: '', currency: 'GH₵' }, products: [], carts: [], today: { count: 0, total: 0 } };
+let view = 'counter', selId = null, info = null;
+const money = n => S.settings.currency + ' ' + Number(n).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+async function api(method, url, body) {
+  let r;
+  try { r = await fetch(url, { method, headers: { 'Content-Type': 'application/json', 'x-token': token || '' }, body: body ? JSON.stringify(body) : undefined }); }
+  catch { $('#offline').classList.add('on'); throw new Error('No connection'); }
+  $('#offline').classList.remove('on');
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401 && url !== '/api/login') { logout(); throw new Error('Please log in again'); }
+  if (!r.ok) throw new Error(data.error || 'Something went wrong');
+  return data;
+}
+const run = fn => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message); } };
+
+function ask({ title = '', msg = '', input = false, ok = 'OK', cancel = 'Cancel' }) {
+  return new Promise(res => {
+    const d = $('#ask'), inp = $('#askIn');
+    $('#askTitle').textContent = title; $('#askMsg').textContent = msg;
+    inp.hidden = !input; inp.value = '';
+    $('#askYes').textContent = ok; $('#askNo').textContent = cancel; $('#askNo').hidden = !cancel;
+    const done = v => { d.close(); $('#askForm').onsubmit = $('#askNo').onclick = d.oncancel = null; res(v); };
+    $('#askForm').onsubmit = e => { e.preventDefault(); done(input ? inp.value : true); };
+    $('#askNo').onclick = () => done(input ? null : false);
+    d.oncancel = e => { e.preventDefault(); done(input ? null : false); };
+    d.showModal(); (input ? inp : $('#askYes')).focus();
+  });
+}
+function search(list, q) {
+  const words = norm(q).split(/\s+/).filter(Boolean);
+  return list.filter(p => words.every(w => norm(p.name + ' ' + p.size + ' ' + p.category + ' ' + p.code).includes(w)));
+}
+const byName = (a, b) => a.name.localeCompare(b.name);
+
+/* ---------- login ---------- */
+function logout() { token = null; sessionStorage.removeItem('pc.token'); $('#nav').hidden = true; showView('login'); }
+$('#loginForm').onsubmit = run(async e => {
+  e.preventDefault();
+  const { token: t } = await api('POST', '/api/login', { pin: $('#pin').value });
+  token = t; sessionStorage.setItem('pc.token', t); $('#pin').value = '';
+  await start();
+});
+
+/* ---------- navigation ---------- */
+function showView(v) {
+  if (v !== 'login') view = v;
+  document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'view-' + v));
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+  renderView();
+}
+$('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showView(b.dataset.view); });
+
+function renderView() {
+  $('#shopName').textContent = S.settings.shop;
+  const ready = S.carts.filter(c => c.status === 'ready').length;
+  $('#readyBadge').hidden = !ready; $('#readyBadge').textContent = ready;
+  if (view === 'counter') renderCounter();
+  if (view === 'products') renderProducts();
+  if (view === 'labels') renderLabels();
+  if (view === 'sales') loadSales();
+  if (view === 'settings') renderSettings();
+}
+async function refresh() { S = await api('GET', '/api/admin/state'); renderView(); }
+
+/* ---------- counter ---------- */
+const openCarts = () => S.carts.filter(c => c.status !== 'paid');
+function renderCounter() {
+  const open = openCarts().sort((a, b) => (b.status === 'ready') - (a.status === 'ready') || b.updated - a.updated);
+  $('#stReady').textContent = open.filter(c => c.status === 'ready').length;
+  $('#stShop').textContent = open.filter(c => c.status === 'shopping').length;
+  $('#stToday').textContent = money(S.today.total);
+  $('#carts').innerHTML = open.length ? open.map(c => `
+    <button class="cartcard ${c.status === 'ready' ? 'ready' : ''} ${c.id === selId ? 'sel' : ''}" data-cart="${c.id}">
+      <span class="num">#${esc(c.code)}</span>
+      <span class="who">${esc(c.name || 'Customer')}</span>
+      <span class="tot money">${money(c.total)}</span>
+      <span class="meta">${c.status === 'ready' ? '<span class="pill ok">Ready to pay</span>' : 'Shopping'} · ${c.count} item${c.count === 1 ? '' : 's'}</span>
+      <span class="meta" style="text-align:right">${ago(c.updated)}</span>
+    </button>`).join('')
+    : '<div class="card empty" style="padding:28px 14px"><p>No customers shopping right now.</p><p style="font-size:14px;margin:0">Carts appear here as soon as a customer starts shopping on their phone.</p></div>';
+  renderDetail();
+}
+function renderDetail() {
+  const c = S.carts.find(x => x.id === selId && x.status !== 'paid');
+  $('#dEmpty').hidden = !!c; $('#dBody').hidden = !c;
+  if (!c) return;
+  $('#dTitle').textContent = `#${c.code} ${c.name || 'Customer'}`;
+  $('#dStatus').innerHTML = c.status === 'ready' ? '<span class="pill ok">Ready to pay</span>' : '<span class="pill">Still shopping</span>';
+  $('#dMeta').textContent = `Started ${time(c.created)} · last change ${ago(c.updated)}`;
+  $('#dLines').innerHTML = c.lines.length ? c.lines.map(l => `<tr class="${l.instock ? '' : 'out'}">
+      <td><div class="n">${esc(l.name)}</div><div class="muted" style="font-size:13px">${esc(l.size || '')} · ${money(l.price)} each${l.instock ? '' : ' · out of stock, not counted'}</div></td>
+      <td class="r"><div class="step"><button data-cdec="${l.id}" aria-label="One less">−</button><span>${l.qty}</span><button data-cinc="${l.id}" aria-label="One more">+</button></div></td>
+      <td class="r money"><b>${money(l.instock ? l.sub : 0)}</b></td></tr>`).join('')
+    : '<tr><td class="muted">No items yet.</td></tr>';
+  $('#dTotal').textContent = money(c.total);
+  $('#payBtn').disabled = !c.count;
+  updateChange();
+}
+function updateChange() {
+  const c = S.carts.find(x => x.id === selId), got = parseFloat($('#cash').value);
+  if (!c || !(got > 0)) { $('#change').textContent = ''; return; }
+  const ch = Math.round((got - c.total) * 100) / 100;
+  $('#change').innerHTML = ch >= 0 ? `Change: <b class="money">${money(ch)}</b>` : `<span style="color:var(--danger)">Short by <b>${money(-ch)}</b></span>`;
+}
+$('#cash').addEventListener('input', updateChange);
+$('#carts').addEventListener('click', e => {
+  const b = e.target.closest('[data-cart]'); if (!b) return;
+  if (selId !== b.dataset.cart) { $('#cash').value = ''; $('#addQ').value = ''; $('#addRes').hidden = true; }
+  selId = b.dataset.cart; renderCounter();
+  if (innerWidth < 860) $('#detail').scrollIntoView({ behavior: 'smooth' });
+});
+async function setCartQty(id, q) {
+  const c = S.carts.find(x => x.id === selId); if (!c) return;
+  const items = {}; c.lines.forEach(l => items[l.id] = l.qty);
+  if (q > 0) items[id] = q; else delete items[id];
+  const v = await api('PUT', '/api/admin/carts/' + c.id, { items });
+  Object.assign(c, v); renderCounter();
+}
+$('#dLines').addEventListener('click', run(async e => {
+  const inc = e.target.closest('[data-cinc]'), dec = e.target.closest('[data-cdec]');
+  const c = S.carts.find(x => x.id === selId); if (!c) return;
+  const qty = id => (c.lines.find(l => l.id === id) || {}).qty || 0;
+  if (inc) await setCartQty(inc.dataset.cinc, qty(inc.dataset.cinc) + 1);
+  if (dec) await setCartQty(dec.dataset.cdec, qty(dec.dataset.cdec) - 1);
+}));
+// add items at the counter (walk-in customers, or items the customer forgot)
+function renderAddRes() {
+  const q = $('#addQ').value;
+  if (!q.trim()) { $('#addRes').hidden = true; return; }
+  const m = search(S.products, q).sort(byName).slice(0, 8);
+  $('#addRes').hidden = false;
+  $('#addRes').innerHTML = m.length ? m.map(p => `<button data-add="${p.id}" ${p.instock === false ? 'disabled' : ''}><span>${esc(p.name)} <span class="muted">${esc(p.size || '')}</span></span><b class="money">${p.instock === false ? 'Out of stock' : money(p.price)}</b></button>`).join('')
+    : '<div class="muted" style="padding:12px">No product found.</div>';
+}
+$('#addQ').addEventListener('input', renderAddRes);
+$('#addQ').addEventListener('keydown', run(async e => {
+  if (e.key === 'Escape') { $('#addQ').value = ''; renderAddRes(); }
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  const q = norm($('#addQ').value);
+  const p = S.products.find(x => norm(x.code) === q) || (search(S.products, q).length === 1 && search(S.products, q)[0]);
+  if (!p) return;
+  if (p.instock === false) return toast(p.name + ' is out of stock');
+  await addToCart(p.id);
+}));
+$('#addRes').addEventListener('click', run(async e => { const b = e.target.closest('[data-add]'); if (b) await addToCart(b.dataset.add); }));
+async function addToCart(pid) {
+  const c = S.carts.find(x => x.id === selId); if (!c) return;
+  await setCartQty(pid, ((c.lines.find(l => l.id === pid) || {}).qty || 0) + 1);
+  $('#addQ').value = ''; renderAddRes(); $('#addQ').focus();
+}
+$('#newCartBtn').onclick = run(async () => {
+  const c = await api('POST', '/api/admin/carts', { name: 'Walk-in' });
+  S.carts.push(c); selId = c.id; $('#cash').value = ''; renderCounter(); $('#addQ').focus();
+});
+$('#payBtn').onclick = run(async () => {
+  const c = S.carts.find(x => x.id === selId); if (!c) return;
+  const got = parseFloat($('#cash').value);
+  if (got > 0 && got < c.total) return toast('Cash received is less than the total');
+  if (!await ask({ title: `Mark #${c.code} as paid?`, msg: `Total ${money(c.total)} for ${c.count} item${c.count === 1 ? '' : 's'}.${got > 0 ? `\nChange: ${money(got - c.total)}` : ''}`, ok: 'Mark as paid' })) return;
+  await api('POST', `/api/admin/carts/${c.id}/pay`, { received: got || null });
+  selId = null; $('#cash').value = ''; toast(`#${c.code} paid: ${money(c.total)}`); await refresh();
+});
+$('#cancelCartBtn').onclick = run(async () => {
+  const c = S.carts.find(x => x.id === selId); if (!c) return;
+  if (!await ask({ title: `Cancel cart #${c.code}?`, msg: 'The cart is removed and nothing is recorded as sold.', ok: 'Cancel cart', cancel: 'Keep it' })) return;
+  await api('DELETE', '/api/admin/carts/' + c.id); selId = null; await refresh();
+});
+setInterval(() => { if (view === 'counter' && token) renderCounter(); }, 30000); // keep "x min ago" fresh
+
+/* ---------- products ---------- */
+const categories = () => [...new Set(S.products.map(p => p.category).filter(Boolean))].sort();
+function renderProducts() {
+  const cats = categories(), cur = $('#pcat').value;
+  $('#pcat').innerHTML = '<option value="">All categories</option>' + cats.map(c => `<option ${c === cur ? 'selected' : ''}>${esc(c)}</option>`).join('');
+  $('#catList').innerHTML = cats.map(c => `<option value="${esc(c)}">`).join('');
+  if (!S.products.length) {
+    $('#ptable').innerHTML = `<div class="empty"><p>No products yet.</p><button class="primary" id="firstAdd">+ Add your first product</button> <button id="samples">Load sample products</button></div>`;
+    $('#firstAdd').onclick = () => openForm(); $('#samples').onclick = run(loadSamples);
+    return;
+  }
+  let list = ($('#pq').value ? search(S.products, $('#pq').value) : [...S.products]).sort(byName);
+  if ($('#pcat').value) list = list.filter(p => p.category === $('#pcat').value);
+  if ($('#pstock').value) list = list.filter(p => ($('#pstock').value === 'in') === (p.instock !== false));
+  const outN = S.products.filter(p => p.instock === false).length;
+  $('#ptable').innerHTML = `<table class="t"><thead><tr><th>Product</th><th class="hide-sm">Category</th><th class="hide-sm">Barcode</th><th class="num">Price</th><th>Available</th><th></th></tr></thead><tbody>
+    ${list.map(p => `<tr>
+      <td><b>${esc(p.name)}</b> <span class="muted">${esc(p.size || '')}</span></td>
+      <td class="hide-sm">${esc(p.category || '')}</td>
+      <td class="hide-sm code">${esc(p.code)}</td>
+      <td class="num"><b>${money(p.price)}</b></td>
+      <td><label class="switch"><input type="checkbox" data-stock="${p.id}" ${p.instock !== false ? 'checked' : ''} aria-label="${esc(p.name)} available"><span>${p.instock !== false ? 'Yes' : 'No'}</span></label></td>
+      <td class="act"><button class="ghost" data-edit="${p.id}">Edit</button></td></tr>`).join('')}
+    </tbody></table>
+    ${list.length ? '' : '<div class="empty">No products match.</div>'}
+    <p class="muted" style="margin:10px;font-size:13px">${S.products.length} products · ${outN} out of stock</p>`;
+}
+['#pq', '#pcat', '#pstock'].forEach(s => $(s).addEventListener('input', renderProducts));
+$('#ptable').addEventListener('click', e => { const b = e.target.closest('[data-edit]'); if (b) openForm(S.products.find(p => p.id === b.dataset.edit)); });
+$('#ptable').addEventListener('change', run(async e => {
+  const id = e.target.dataset.stock; if (!id) return;
+  const p = await api('PUT', '/api/admin/products/' + id, { instock: e.target.checked });
+  Object.assign(S.products.find(x => x.id === id), p); renderProducts();
+  toast(`${p.name} is now ${p.instock ? 'available' : 'out of stock'}`);
+}));
+
+let editing = null;
+function openForm(p) {
+  editing = p || null;
+  const f = $('#pform'); f.reset();
+  $('#dlgTitle').textContent = p ? 'Edit product' : 'Add product';
+  $('#delBtn').hidden = !p;
+  if (p) { f.name.value = p.name; f.price.value = p.price; f.size.value = p.size || ''; f.category.value = p.category || ''; f.code.value = p.code; f.instock.checked = p.instock !== false; }
+  $('#dlg').showModal(); f.name.focus();
+}
+$('#addBtn').onclick = () => openForm();
+$('#cancelBtn').onclick = () => $('#dlg').close();
+$('#pform').code.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#pform').category.focus(); } });
+$('#pform').onsubmit = run(async e => {
+  e.preventDefault();
+  const f = e.target;
+  const body = { name: f.name.value, price: f.price.value, size: f.size.value, category: f.category.value, code: f.code.value, instock: f.instock.checked };
+  if (editing) await api('PUT', '/api/admin/products/' + editing.id, body);
+  else await api('POST', '/api/admin/products', body);
+  $('#dlg').close(); toast(editing ? 'Saved' : 'Product added'); await refresh();
+});
+$('#delBtn').onclick = run(async () => {
+  const p = editing; $('#dlg').close();
+  if (!await ask({ title: 'Delete product?', msg: `“${p.name}” will be removed from the shop and from any open carts.`, ok: 'Delete' })) return;
+  await api('DELETE', '/api/admin/products/' + p.id); toast('Deleted'); await refresh();
+});
+async function loadSamples() {
+  const rows = [['Long Grain Rice', 185, '5kg', 'Grains'], ['Sugar', 22, '1kg', 'Baking'], ['Vegetable Oil', 48.5, '1L', 'Cooking'], ['Tomato Paste', 14, '400g', 'Cooking'], ['Evaporated Milk', 11.5, '160g', 'Dairy'], ['Sliced Bread', 25, 'loaf', 'Bakery'], ['Eggs', 95, 'crate of 30', 'Dairy'], ['Bottled Water', 6, '1.5L', 'Drinks'], ['Spaghetti', 16, '500g', 'Grains'], ['Bar Soap', 9.5, 'each', 'Household'], ['Chocolate Drink Powder', 72, '400g', 'Drinks'], ['Toilet Roll', 42, 'pack of 4', 'Household']]
+    .map(([name, price, size, category]) => ({ name, price, size, category }));
+  await api('POST', '/api/admin/products/import', { rows }); toast('Sample products loaded (made-up prices)'); await refresh();
+}
+
+/* CSV */
+const csvCell = v => { v = String(v ?? ''); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+function download(name, text, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$('#exportBtn').onclick = () => {
+  const rows = [['name', 'price', 'size', 'category', 'barcode', 'in_stock'], ...[...S.products].sort(byName).map(p => [p.name, p.price.toFixed(2), p.size, p.category, p.code, p.instock === false ? 'no' : 'yes'])];
+  download('products.csv', '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n'), 'text/csv');
+};
+function parseCSV(text) {
+  const rows = []; let row = [], cell = '', q = false;
+  text = text.replace(/^\ufeff/, '');
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === ',' || c === ';') { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim()));
+}
+$('#importBtn').onclick = () => $('#csvFile').click();
+$('#csvFile').onchange = run(async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  const rows = parseCSV(await file.text()); if (!rows.length) return toast('That file is empty');
+  const head = rows[0].map(norm), col = (...n) => head.findIndex(h => n.includes(h));
+  const ix = { name: col('name', 'product', 'product name', 'item'), price: col('price', 'amount', 'cost'), size: col('size', 'unit'), category: col('category', 'section'), code: col('barcode', 'code', 'sku'), stock: col('in_stock', 'in stock', 'stock', 'available') };
+  if (ix.name < 0 || ix.price < 0) return toast('The CSV needs a “name” and a “price” column');
+  const out = rows.slice(1).map(r => {
+    const o = { name: (r[ix.name] || '').trim(), price: String(r[ix.price] || '').replace(/[^\d.]/g, '') };
+    if (ix.size >= 0) o.size = r[ix.size] || '';
+    if (ix.category >= 0) o.category = r[ix.category] || '';
+    if (ix.code >= 0) o.code = r[ix.code] || '';
+    if (ix.stock >= 0) o.instock = !/^(no|0|false|out)$/i.test((r[ix.stock] || '').trim());
+    return o;
+  }).filter(o => o.name && o.price !== '');
+  const { added, updated } = await api('POST', '/api/admin/products/import', { rows: out });
+  toast(`${added} added, ${updated} updated`); await refresh();
+});
+
+/* ---------- shelf labels (Code 128 barcodes) ---------- */
+const C128 = ['212222','222122','222221','121223','121322','131222','122213','122312','132212','221213','221312','231212','112232','122132','122231','113222','123122','123221','223211','221132','221231','213212','223112','312131','311222','321122','321221','312212','322112','322211','212123','212321','232121','111323','131123','131321','112313','132113','132311','211313','231113','231311','112133','112331','132131','113123','113321','133121','313121','211331','231131','213113','213311','213131','311123','311321','331121','312113','312311','332111','314111','221411','431111','111224','111422','121124','121421','141122','141221','112214','112412','122114','122411','142112','142211','241211','221114','413111','241112','134111','111242','121142','121241','114212','124112','124211','411212','421112','421211','212141','214121','412121','111143','111341','131141','114113','114311','411113','411311','113141','114131','311141','411131','211412','211214','211232','2331112'];
+function barcode(text) {
+  const vals = [104];
+  for (const ch of String(text)) { const c = ch.charCodeAt(0); vals.push(c >= 32 && c <= 126 ? c - 32 : 0); }
+  let sum = 104; for (let i = 1; i < vals.length; i++) sum += i * vals[i];
+  vals.push(sum % 103, 106);
+  let x = 10, r = '';
+  for (const v of vals) { const p = C128[v]; for (let i = 0; i < p.length; i++) { const w = +p[i]; if (i % 2 === 0) r += `<rect x="${x}" width="${w}" height="40"/>`; x += w; } }
+  return `<svg class="bc" viewBox="0 0 ${x + 10} 40" preserveAspectRatio="none" shape-rendering="crispEdges">${r}</svg>`;
+}
+const picked = new Set();
+const needsPrint = p => p.printedPrice !== p.price;
+const labelHTML = p => `<div class="label"><div class="ls">${esc(S.settings.shop)}</div><div class="ln">${esc(p.name)}</div><div class="lz">${esc(p.size || '')}&nbsp;</div><div class="lp">${money(p.price)}</div>${barcode(p.code)}<div class="lf"><span>${esc(p.code)}</span><span>${new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span></div></div>`;
+function labelList() {
+  let list = ($('#lq').value ? search(S.products, $('#lq').value) : [...S.products]).sort(byName);
+  return $('#lfilter').value === 'changed' ? list.filter(needsPrint) : list;
+}
+function renderLabels() {
+  const list = labelList();
+  $('#lblist').innerHTML = list.length ? list.map(p => `<label class="lbrow"><input type="checkbox" data-id="${p.id}" ${picked.has(p.id) ? 'checked' : ''}>
+      <span class="n"><b>${esc(p.name)}</b> <span class="muted">${esc(p.size || '')}</span></span>
+      ${needsPrint(p) ? `<span class="pill warn">${p.printedPrice == null ? 'Never printed' : 'Was ' + money(p.printedPrice)}</span>` : '<span class="pill">Up to date</span>'}
+      <b class="money">${money(p.price)}</b></label>`).join('')
+    : `<div class="empty">${S.products.length ? 'All labels are up to date.' : 'No products yet.'}</div>`;
+  renderPreview();
+}
+const selected = () => S.products.filter(p => picked.has(p.id));
+function renderPreview() {
+  const s = selected();
+  $('#lcount').textContent = s.length ? `(${s.length} label${s.length === 1 ? '' : 's'})` : '';
+  $('#preview').innerHTML = s.length ? s.map(labelHTML).join('') : '<p class="muted">Tick products above to see their labels here.</p>';
+}
+$('#lblist').addEventListener('change', e => { const id = e.target.dataset.id; if (!id) return; e.target.checked ? picked.add(id) : picked.delete(id); renderPreview(); });
+$('#lq').addEventListener('input', renderLabels);
+$('#lfilter').addEventListener('change', renderLabels);
+$('#selAll').onclick = () => { labelList().forEach(p => picked.add(p.id)); renderLabels(); };
+$('#selNone').onclick = () => { picked.clear(); renderLabels(); };
+function printHTML(cls, html) { const a = $('#printArea'); a.className = cls; a.innerHTML = html; window.print(); }
+$('#printBtn').onclick = () => { const s = selected(); if (!s.length) return toast('Select some products first'); printHTML('labels', s.map(labelHTML).join('')); };
+$('#markBtn').onclick = run(async () => {
+  const s = selected(); if (!s.length) return toast('Select some products first');
+  await api('POST', '/api/admin/products/printed', { ids: s.map(p => p.id) });
+  picked.clear(); toast(`${s.length} marked as printed`); await refresh();
+});
+
+/* ---------- sales ---------- */
+let salesData = null;
+$('#sdate').value = localDate();
+async function loadSales() {
+  try { salesData = await api('GET', '/api/admin/sales?date=' + $('#sdate').value); } catch (e) { return toast(e.message); }
+  $('#sTotal').textContent = money(salesData.total);
+  $('#sCount').textContent = salesData.sales.length;
+  $('#salesList').innerHTML = salesData.sales.length ? salesData.sales.map(s => `<details class="sale"><summary>
+      <span class="pill">${time(s.at)}</span><span class="w"><b>#${esc(s.code)}</b> ${esc(s.name || 'Customer')} <span class="muted">· ${s.count} items</span></span><b class="money">${money(s.total)}</b></summary>
+      <div class="items">${s.lines.map(l => `<div><span>${l.qty} × ${esc(l.name)} <span class="muted">${esc(l.size || '')} @ ${money(l.price)}</span></span><b class="money">${money(l.sub)}</b></div>`).join('')}
+      ${s.received ? `<div><span class="muted">Cash received · change</span><span class="money">${money(s.received)} · ${money(s.change)}</span></div>` : ''}</div></details>`).join('')
+    : '<div class="card empty">No sales on this day.</div>';
+}
+$('#sdate').addEventListener('change', loadSales);
+$('#sExport').onclick = () => {
+  if (!salesData || !salesData.sales.length) return toast('No sales to export');
+  const rows = [['time', 'cart', 'customer', 'product', 'size', 'qty', 'price', 'line_total', 'sale_total']];
+  salesData.sales.forEach(s => s.lines.forEach(l => rows.push([time(s.at), s.code, s.name, l.name, l.size, l.qty, l.price.toFixed(2), l.sub.toFixed(2), s.total.toFixed(2)])));
+  download(`sales-${salesData.date}.csv`, '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n'), 'text/csv');
+};
+
+/* ---------- settings + poster ---------- */
+async function renderSettings() {
+  const s = S.settings;
+  if (document.activeElement?.closest?.('#view-settings') == null) {
+    $('#sShop').value = s.shop; $('#sCur').value = s.currency; $('#sWifi').value = s.wifiName || ''; $('#sWifiPass').value = s.wifiPass || '';
+  }
+  if (!info) { try { info = await api('GET', '/api/admin/info'); } catch { info = { addresses: [], port: location.port }; } }
+  const cur = $('#addrSel').value;
+  $('#addrSel').innerHTML = info.addresses.length ? info.addresses.map(a => {
+    const u = `http://${a.address}:${info.port}/`;
+    return `<option value="${esc(u)}" ${u === cur ? 'selected' : ''}>${esc(u)} (${esc(a.name)})</option>`;
+  }).join('') : '<option value="">No Wi-Fi network found. Turn on Mobile Hotspot.</option>';
+  renderPoster();
+}
+const qrSVG = text => { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); };
+const wifiEsc = s => String(s).replace(/([\\;,:"])/g, '\\$1');
+function posterHTML() {
+  const s = S.settings, url = $('#addrSel').value;
+  if (!url) return '<p class="muted">Connect this laptop to the shop Wi-Fi (or turn on Mobile Hotspot) to make the poster.</p>';
+  const wifi = s.wifiName ? `WIFI:T:${s.wifiPass ? 'WPA' : 'nopass'};S:${wifiEsc(s.wifiName)};${s.wifiPass ? 'P:' + wifiEsc(s.wifiPass) + ';' : ''};` : '';
+  return `<div class="poster">
+    <h2>Shop with your phone</h2>
+    <p class="lead">See every price, add what you pick, and pay quickly at the counter. No internet or app needed.</p>
+    <div class="qrs">
+      ${wifi ? `<div><div class="qr">${qrSVG(wifi)}</div><b>1. Join our Wi-Fi</b><span>${esc(s.wifiName)}${s.wifiPass ? '<br>Password: ' + esc(s.wifiPass) : ''}</span></div>` : ''}
+      <div><div class="qr">${qrSVG(url)}</div><b>${wifi ? '2. ' : ''}Open the shop</b><span>${esc(url)}</span></div>
+    </div>
+    <ol class="steps"><li>Point your phone camera at the code${wifi ? 's' : ''}.</li><li>Tap <b>Add</b> for each item you pick.</li><li>Tap <b>I'm ready to pay</b> and show your number at the counter.</li></ol>
+  </div>`;
+}
+function renderPoster() { $('#poster').innerHTML = posterHTML(); }
+$('#addrSel').addEventListener('change', renderPoster);
+$('#posterBtn').onclick = () => { if (!$('#addrSel').value) return toast('No network address yet'); printHTML('', posterHTML()); };
+$('#saveSettings').onclick = run(async () => {
+  const pin = $('#sPin').value.trim();
+  await api('PUT', '/api/admin/settings', { shop: $('#sShop').value, currency: $('#sCur').value, wifiName: $('#sWifi').value, wifiPass: $('#sWifiPass').value, pin: pin || undefined });
+  $('#sPin').value = ''; document.activeElement.blur(); toast(pin ? 'Settings and new PIN saved' : 'Settings saved'); await refresh();
+});
+$('#backupBtn').onclick = () => { const a = document.createElement('a'); a.href = '/api/admin/backup?token=' + encodeURIComponent(token); a.click(); };
+$('#restoreBtn').onclick = () => $('#restoreFile').click();
+$('#restoreFile').onchange = run(async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  let data; try { data = JSON.parse(await file.text()); } catch { return toast('That is not a PriceCheck backup file'); }
+  if (!Array.isArray(data.products)) return toast('That is not a PriceCheck backup file');
+  if (!await ask({ title: 'Restore backup?', msg: `Replace all products, carts and sales with the backup (${data.products.length} products)? A copy of the current data is kept in the backups folder.`, ok: 'Restore' })) return;
+  await api('POST', '/api/admin/restore', { data }); toast('Backup restored'); await refresh();
+});
+
+/* ---------- start ---------- */
+let es;
+async function start() {
+  await refresh();
+  $('#nav').hidden = false; showView(view);
+  if (!es) {
+    es = new EventSource('/api/events');
+    let t;
+    es.onmessage = () => { clearTimeout(t); t = setTimeout(() => token && refresh().catch(() => {}), 150); };
+    es.onerror = () => $('#offline').classList.add('on');
+    es.onopen = () => { $('#offline').classList.remove('on'); if (token) refresh().catch(() => {}); };
+  }
+}
+if (token) start().catch(() => logout()); else showView('login');
+}
+</script>
+</body>
+</html>
